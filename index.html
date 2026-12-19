@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Tracker</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 60px 20px;
+    }
+
+    .container {
+      background: white;
+      width: 100%;
+      max-width: 500px;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px #00000010;
+      height: fit-content;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #1e293b;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin: 25px 0;
+      justify-content: center;
+    }
+
+    .filters button {
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .filters button.active {
+      background: #2563eb;
+      color: white;
+    }
+
+    .task-list {
+      list-style: none;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px;
+      border-bottom: 1px solid #e2e8f0;
+      gap: 10px;
+    }
+
+    .task-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .task-title.completed {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .delete-btn {
+      background: #ef4444;
+    }
+
+    .empty-message {
+      text-align: center;
+      color: #94a3b8;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>My Task Tracker</h1>
+
+    <div class="input-group">
+      <input
+        type="text"
+        id="taskInput"
+        placeholder="Enter your task..."
+      />
+
+      <button id="addTaskBtn">Add</button>
+    </div>
+
+    <div class="filters">
+      <button class="active" data-filter="all">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="completed">Completed</button>
+    </div>
+
+    <ul class="task-list" id="taskList"></ul>
+
+    <p class="empty-message" id="emptyMessage"></p>
+
+  </div>
+
+  <script>
+    // 1. Store tasks in an array
+    let tasks = [];
+
+    let currentFilter = "all";
+
+    const taskInput = document.getElementById("taskInput");
+    const addTaskBtn = document.getElementById("addTaskBtn");
+    const taskList = document.getElementById("taskList");
+    const emptyMessage = document.getElementById("emptyMessage");
+
+    // 2. Add a new task
+    function addTask() {
+      const title = taskInput.value.trim();
+
+      if (title === "") {
+        alert("Please enter a task!");
+        return;
+      }
+
+      const newTask = {
+        id: Date.now(),
+        title: title,
+        completed: false
+      };
+
+      tasks.push(newTask);
+
+      taskInput.value = "";
+
+      renderTasks();
+    }
+
+    // 3. Mark task complete or incomplete
+    function toggleTask(id) {
+      tasks = tasks.map(task => {
+        if (task.id === id) {
+          return {
+            ...task,
+            completed: !task.completed
+          };
+        }
+
+        return task;
+      });
+
+      renderTasks();
+    }
+
+    // 4. Delete a task
+    function deleteTask(id) {
+      tasks = tasks.filter(task => task.id !== id);
+
+      renderTasks();
+    }
+
+    // 5. Filter tasks
+    function filterTasks() {
+      if (currentFilter === "active") {
+        return tasks.filter(task => !task.completed);
+      }
+
+      if (currentFilter === "completed") {
+        return tasks.filter(task => task.completed);
+      }
+
+      return tasks;
+    }
+
+    // 6. Display tasks on the page
+    function renderTasks() {
+      taskList.innerHTML = "";
+
+      const filteredTasks = filterTasks();
+
+      if (filteredTasks.length === 0) {
+        emptyMessage.textContent =
+          tasks.length === 0
+            ? "No tasks yet. Add your first task!"
+            : "No tasks found in this filter.";
+
+        return;
+      }
+
+      emptyMessage.textContent = "";
+
+      filteredTasks.forEach(task => {
+        const li = document.createElement("li");
+        li.className = "task-item";
+
+        const content = document.createElement("div");
+        content.className = "task-content";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+
+        checkbox.addEventListener("change", () => {
+          toggleTask(task.id);
+        });
+
+        const title = document.createElement("span");
+        title.textContent = task.title;
+        title.className = task.completed
+          ? "task-title completed"
+          : "task-title";
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "delete-btn";
+
+        deleteBtn.addEventListener("click", () => {
+          deleteTask(task.id);
+        });
+
+        content.append(checkbox, title);
+        li.append(content, deleteBtn);
+
+        taskList.appendChild(li);
+      });
+    }
+
+    // 7. Add button event
+    addTaskBtn.addEventListener("click", addTask);
+
+    // Add task using Enter key
+    taskInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        addTask();
+      }
+    });
+
+    // 8. Filter button events
+    document.querySelectorAll(".filters button").forEach(button => {
+      button.addEventListener("click", () => {
+        currentFilter = button.dataset.filter;
+
+        document.querySelectorAll(".filters button")
+          .forEach(btn => btn.classList.remove("active"));
+
+        button.classList.add("active");
+
+        renderTasks();
+      });
+    });
+
+    // Initial rendering
+    renderTasks();
+
+  </script>
+<script src="script.js"></script>
+</body>
+</html>
